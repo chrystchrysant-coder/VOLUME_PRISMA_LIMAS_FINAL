@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#081124">
+<title>Mathoria: Volume Dimension — Final Release (Kristinawati, M.Pd)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<style>
+  :root {
+    --bg-navy-deep: #081124;
+    --bg-navy-mid: #0e1d3d;
+    --bg-navy-light: #162b56;
+    --panel-silver: #eef2f7;
+    --panel-silver-dark: #dde3ec;
+    --border-silver: #b8c4d6;
+    --gold-primary: #d4af37;
+    --gold-dark: #9a7412;
+    --gold-soft: #fef3c7;
+    --crimson-accent: #991b1b;
+    --crimson-soft: #fee2e2;
+    --cyan-reactor: #0284c7;
+    --text-dark: #0f172a;
+    --text-muted: #475569;
+    --ui-scale: 1;
+  }
+
+  body.presentation-mode {
+    --ui-scale: 1.16;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 18% 15%, rgba(30, 64, 175, 0.35), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(212, 175, 55, 0.14), transparent 45%),
+      linear-gradient(145deg, var(--bg-navy-deep) 0%, var(--bg-navy-mid) 52%, var(--bg-navy-light) 100%);
+    color: var(--text-dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    background-size: 36px 36px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app-wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 14px 18px 80px;
+    zoom: var(--ui-scale);
+  }
+
+  /* Top HUD Bar */
+  .hud-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(10, 22, 46, 0.88);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 14px;
+    padding: 10px 16px;
+    margin-bottom: 14px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    color: #f8fafc;
+  }
+
+  .hud-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hud-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--gold-primary);
+    box-shadow: 0 0 10px var(--gold-primary);
+    animation: pulseGlow 2s infinite;
+  }
+
+  .hud-title-text {
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    font-size: 0.95rem;
+    color: #f8fafc;
+  }
+
+  .hud-sub-text {
+    font-size: 0.72rem;
+    color: #fde68a;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+  }
+
+  .hud-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hud-chip {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    color: #f8fafc;
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hud-chip:hover, .hud-chip.active {
+    background: linear-gradient(135deg, #d4af37, #b48214);
+    color: #081124;
+    border-color: #fde68a;
+  }
+
+  /* Progress Stepper */
+  .step-strip {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .step-pill {
+    flex: 1;
+    min-width: 72px;
+    text-align: center;
+    padding: 7px 6px;
+    border-radius: 8px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.75);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .step-pill.active {
+    background: linear-gradient(135deg, #d4af37, #b48214);
+    color: #081124;
+    border-color: #fef08a;
+    box-shadow: 0 0 14px rgba(212, 175, 55, 0.45);
+  }
+
+  .step-pill.done {
+    background: rgba(212, 175, 55, 0.2);
+    color: #fde68a;
+    border-color: rgba(212, 175, 55, 0.5);
+  }
+
+  /* Screens */
+  .screen {
+    display: none;
+    animation: fadeSlide 0.35s ease;
+  }
+
+  .screen.active {
+    display: block;
+  }
+
+  /* Silver & Gold Stark Card */
+  .stark-card {
+    background: linear-gradient(160deg, var(--panel-silver) 0%, var(--panel-silver-dark) 100%);
+    border: 2px solid var(--border-silver);
+    border-top: 4px solid var(--gold-primary);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.4);
+    position: relative;
+  }
+
+  .stark-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0f172a;
+    color: #fde68a;
+    border: 1px solid var(--gold-primary);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .section-heading {
+    font-size: 1.65rem;
+    font-weight: 900;
+    color: #0f172a;
+    margin: 10px 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .section-lead {
+    color: #334155;
+    font-size: 0.98rem;
+    line-height: 1.55;
+    margin-bottom: 18px;
+  }
+
+  /* Cover Screen */
+  .cover-hud {
+    background:
+      radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.16), transparent 60%),
+      linear-gradient(160deg, rgba(10, 21, 46, 0.95), rgba(16, 33, 68, 0.96));
+    border: 2px solid rgba(212, 175, 55, 0.65);
+    border-radius: 22px;
+    padding: 32px 24px;
+    text-align: center;
+    color: #f8fafc;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(212, 175, 55, 0.08);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hud-corner {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-color: var(--gold-primary);
+    border-style: solid;
+    opacity: 0.85;
+  }
+  .hud-corner.tl { top: 14px; left: 14px; border-width: 3px 0 0 3px; }
+  .hud-corner.tr { top: 14px; right: 14px; border-width: 3px 3px 0 0; }
+  .hud-corner.bl { bottom: 14px; left: 14px; border-width: 0 0 3px 3px; }
+  .hud-corner.br { bottom: 14px; right: 14px; border-width: 0 3px 3px 0; }
+
+  .reactor-box {
+    width: 230px;
+    height: 230px;
+    margin: 14px auto 18px;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+  }
+  .reactor-box:hover {
+    transform: scale(1.04);
+  }
+
+  .spin-cw {
+    transform-origin: 120px 120px;
+    animation: spinCW 18s linear infinite;
+  }
+  .spin-ccw {
+    transform-origin: 120px 120px;
+    animation: spinCCW 12s linear infinite;
+  }
+
+  .cover-title {
+    font-size: clamp(2rem, 4.5vw, 3.1rem);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    background: linear-gradient(90deg, #ffffff 0%, #fde68a 48%, #d4af37 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+
+  .cover-subtitle {
+    font-size: 1.05rem;
+    color: #cbd5e1;
+    max-width: 680px;
+    margin: 0 auto 20px;
+    line-height: 1.55;
+  }
+
+  .educator-plate {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    padding: 10px 20px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #fef3c7;
+  }
+
+  /* Buttons */
+  .btn-gold {
+    background: linear-gradient(135deg, #f5d061 0%, #d4af37 50%, #a67c10 100%);
+    color: #081124;
+    border: 1px solid #fef08a;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(212, 175, 55, 0.35);
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-gold:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(212, 175, 55, 0.5);
+  }
+  .btn-gold:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-navy {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: #f8fafc;
+    border: 1px solid #64748b;
+    padding: 12px 22px;
+    border-radius: 11px;
+    font-size: 0.94rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-navy:hover:not(:disabled) {
+    background: #1e3a8a;
+    border-color: var(--gold-primary);
+  }
+  .btn-navy:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-crimson {
+    background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+    color: #fff;
+    border: 1px solid #fca5a5;
+    padding: 12px 22px;
+    border-radius: 11px;
+    font-size: 0.94rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #cbd5e1;
+  }
+
+  /* Grid Layouts */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+
+  .sub-panel {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid var(--gold-primary);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  }
+
+  .objective-banner {
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #f8fafc;
+    border: 2px solid var(--gold-primary);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+  }
+
+  /* 3D Viewport */
+  .viewport-3d {
+    width: 100%;
+    height: 310px;
+    background: radial-gradient(circle at 50% 45%, #162b56 0%, #081124 100%);
+    border: 2px solid var(--gold-primary);
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    cursor: grab;
+  }
+  .viewport-3d:active {
+    cursor: grabbing;
+  }
+
+  .viewport-overlay-label {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    background: rgba(8, 17, 36, 0.85);
+    color: #fde68a;
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .pour-stage-pill {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    background: rgba(8, 17, 36, 0.88);
+    color: #f8fafc;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+    z-index: 3;
+  }
+
+  /* Formula Comparison Box */
+  .formula-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+  }
+
+  .formula-box-gold {
+    background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 2px solid #d4af37;
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  .formula-box-navy {
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #f8fafc;
+    border: 2px solid #d4af37;
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  /* Lab Controls */
+  .slider-group {
+    margin-bottom: 12px;
+  }
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+    color: #0f172a;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #b48214;
+    height: 8px;
+    cursor: pointer;
+  }
+
+  /* Arena Drag/Tap Cards */
+  .chip-bank {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+  }
+
+  .arena-chip {
+    background: #0f172a;
+    color: #fde68a;
+    border: 2px solid var(--gold-primary);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 0.92rem;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s;
+  }
+  .arena-chip.selected {
+    background: var(--gold-primary);
+    color: #081124;
+    transform: scale(1.05);
+    box-shadow: 0 0 14px rgba(212, 175, 55, 0.7);
+  }
+  .arena-chip.used {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .drop-slot {
+    background: #f8fafc;
+    border: 2px dashed #64748b;
+    border-radius: 12px;
+    padding: 14px;
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .drop-slot:hover {
+    border-color: var(--gold-dark);
+    background: #fffbeb;
+  }
+  .drop-slot.filled {
+    border-style: solid;
+    border-color: #15803d;
+    background: #dcfce7;
+  }
+
+  /* Final Quest & Podium */
+  .input-hud {
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 2px solid #94a3b8;
+    font-size: 0.95rem;
+    font-weight: 600;
+    width: 100%;
+    background: #fff;
+    color: #0f172a;
+  }
+  .input-hud:focus {
+    outline: none;
+    border-color: var(--gold-primary);
+  }
+
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 13px 16px;
+    border-radius: 11px;
+    border: 2px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    margin-bottom: 9px;
+    transition: all 0.2s;
+  }
+  .option-btn:hover {
+    border-color: var(--gold-primary);
+    background: #fffbeb;
+  }
+  .option-btn.selected {
+    background: #0f172a;
+    color: #fde68a;
+    border-color: var(--gold-primary);
+  }
+
+  /* Podium Stage */
+  .podium-stage {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    align-items: end;
+    gap: 14px;
+    margin: 24px 0;
+    min-height: 290px;
+  }
+
+  .podium-col {
+    border-radius: 16px 16px 10px 10px;
+    padding: 18px 12px;
+    text-align: center;
+    transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    border: 2px solid rgba(212, 175, 55, 0.6);
+  }
+
+  .podium-col.locked {
+    background: #1e293b;
+    color: #94a3b8;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .podium-rank-1 {
+    background: linear-gradient(180deg, #fef08a 0%, #d4af37 55%, #9a7412 100%);
+    color: #081124;
+    min-height: 270px;
+    box-shadow: 0 14px 35px rgba(212, 175, 55, 0.5);
+  }
+
+  .podium-rank-2 {
+    background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 65%, #94a3b8 100%);
+    color: #0f172a;
+    min-height: 220px;
+  }
+
+  .podium-rank-3 {
+    background: linear-gradient(180deg, #fed7aa 0%, #d97706 70%, #92400e 100%);
+    color: #fffbeb;
+    min-height: 185px;
+  }
+
+  .countdown-banner {
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #fde68a;
+    border: 2px solid var(--gold-primary);
+    border-radius: 14px;
+    padding: 14px 18px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 1.05rem;
+    margin-bottom: 14px;
+  }
+
+  /* Annotation Canvas Overlay */
+  #draw-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    pointer-events: none;
+  }
+  #draw-canvas.drawing-active {
+    pointer-events: auto;
+    cursor: crosshair;
+  }
+
+  .draw-toolbar {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(8, 17, 36, 0.92);
+    border: 1.5px solid var(--gold-primary);
+    padding: 8px 12px;
+    border-radius: 999px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+  }
+
+  .color-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    cursor: pointer;
+  }
+
+  @keyframes spinCW {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes spinCCW {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+  }
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(1.2); }
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 680px) {
+    .podium-stage {
+      grid-template-columns: 1fr;
+    }
+    .podium-rank-1, .podium-rank-2, .podium-rank-3 {
+      min-height: 150px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="draw-canvas"></canvas>
+
+<div id="app-wrapper">
+  <!-- TOP HUD BAR -->
+  <header class="hud-topbar" id="main-hud-bar" style="display:none;">
+    <div class="hud-brand">
+      <div class="hud-dot"></div>
+      <div>
+        <div class="hud-title-text">MATHORIA // VOLUME DIMENSION</div>
+        <div class="hud-sub-text">FINAL RELEASE • KRISTINAWATI, M.Pd • SMP NEGERI 2 SALATIGA</div>
+      </div>
+    </div>
+    <div class="hud-controls">
+      <button class="hud-chip active" id="btn-voice-toggle" onclick="toggleVoice()">🔊 Suara Robot: ON</button>
+      <button class="hud-chip" onclick="replayCurrentVoice()">🔁 Ulang Narasi</button>
+      <button class="hud-chip" id="btn-pid-toggle" onclick="togglePIDMode()">🖥️ PID</button>
+      <button class="hud-chip" onclick="goToScreen(1)">🏠 Sampul</button>
+    </div>
+  </header>
+
+  <!-- STEPPER -->
+  <nav class="step-strip" id="step-strip" style="display:none;"></nav>
+
+  <!-- SCREEN 1: COVER -->
+  <section class="screen active" id="screen-1">
+    <div class="cover-hud">
+      <div class="hud-corner tl"></div>
+      <div class="hud-corner tr"></div>
+      <div class="hud-corner bl"></div>
+      <div class="hud-corner br"></div>
+
+      <div class="stark-badge">⚡ FINAL RELEASE // MATHORIA-HUD • GEOMETRI RUANG 3D</div>
+
+      <div class="reactor-box" onclick="pulseReactor()" title="Klik Arc Reactor untuk Kalibrasi HUD">
+        <svg viewBox="0 0 240 240" width="100%" height="100%">
+          <defs>
+            <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#e0f2fe"/>
+              <stop offset="45%" stop-color="#38bdf8"/>
+              <stop offset="80%" stop-color="#d4af37" stop-opacity="0.4"/>
+              <stop offset="100%" stop-color="#081124" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="120" cy="120" r="108" fill="url(#coreGlow)"/>
+          <g class="spin-cw">
+            <circle cx="120" cy="120" r="98" fill="none" stroke="#d4af37" stroke-width="2.5" stroke-dasharray="22 10 6 10"/>
+            <polygon points="120,26 201,73 201,167 120,214 39,167 39,73" fill="none" stroke="#94a3b8" stroke-width="1.4" opacity="0.7"/>
+          </g>
+          <g class="spin-ccw">
+            <circle cx="120" cy="120" r="76" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="30 14"/>
+            <circle cx="120" cy="120" r="64" fill="none" stroke="#fef08a" stroke-width="1.5" stroke-dasharray="8 8"/>
+          </g>
+          <!-- Isometric Prism & Inscribed Pyramid -->
+          <polygon points="120,58 164,84 164,154 120,180 76,154 76,84" fill="rgba(14,29,61,0.75)" stroke="#f8fafc" stroke-width="2"/>
+          <polyline points="76,84 120,110 164,84" fill="none" stroke="#f8fafc" stroke-width="1.8"/>
+          <line x1="120" y1="110" x2="120" y2="180" stroke="#f8fafc" stroke-width="1.8"/>
+          <!-- Golden Pyramid Inside -->
+          <polygon points="120,62 160,152 120,176 80,152" fill="rgba(212,175,55,0.24)" stroke="#fde047" stroke-width="2.2"/>
+          <line x1="120" y1="62" x2="120" y2="176" stroke="#fde047" stroke-width="1.6" stroke-dasharray="4 3"/>
+          <circle cx="120" cy="120" r="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+        </svg>
+      </div>
+
+      <h1 class="cover-title">MATHORIA: VOLUME DIMENSION</h1>
+      <p class="cover-subtitle">
+        Laboratorium Eksplorasi Interaktif Geometri 3D — Membedah Konsep, Pembuktian Rasio <strong>3 : 1</strong>, dan Perumusan Volume <strong>Prisma</strong> serta <strong>Limas</strong>.
+      </p>
+
+      <div class="educator-plate">
+        <span>🎓 PENGEMBANG &amp; PENDIDIK: <strong>KRISTINAWATI, M.Pd</strong></span>
+        <span>•</span>
+        <span>🏫 <strong>SMP NEGERI 2 SALATIGA</strong></span>
+      </div>
+
+      <div>
+        <button class="btn-gold" style="font-size:1.12rem; padding:16px 36px;" onclick="startExperience()">
+          🚀 MASUK KE BAGIAN 1
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: BAGIAN 1 - ORIENTASI DIMENSI -->
+  <section class="screen" id="screen-2">
+    <div class="stark-card">
+      <span class="stark-badge">BAGIAN 01 • ORIENTASI SISTEM &amp; KONSEP DASAR</span>
+      <h2 class="section-heading">Selamat Datang di Dimensi Ruang</h2>
+      <p class="section-lead">
+        Sebelum masuk ke laboratorium pembuktian rumus, mari pahami dua keluarga besar bangun ruang sisi datar yang menjadi fokus misi kita hari ini.
+      </p>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <h3 style="color:#0f172a; margin-bottom:8px;">🔷 Keluarga Prisma (Bangun Tegak Sejajar)</h3>
+          <p style="font-size:0.93rem; color:#334155; line-height:1.55;">
+            Prisma adalah bangun ruang yang memiliki <strong>bidang alas dan bidang tutup sejajar serta kongruen (sama bentuk dan ukuran)</strong>, dihubungkan oleh sisi-sisi tegak berbentuk persegi panjang atau jajaran genjang.
+          </p>
+          <div style="margin-top:10px; padding:10px; background:#f1f5f9; border-radius:8px; font-size:0.86rem; font-weight:700; color:#1e3a8a;">
+            Contoh: Prisma Segitiga, Balok (Prisma Segiempat), Kubus, Prisma Segienam.
+          </div>
+        </div>
+
+        <div class="sub-panel" style="border-left-color:#991b1b;">
+          <h3 style="color:#0f172a; margin-bottom:8px;">🔺 Keluarga Limas (Bangun Meruncing Puncak)</h3>
+          <p style="font-size:0.93rem; color:#334155; line-height:1.55;">
+            Limas adalah bangun ruang yang memiliki <strong>satu bidang alas poligon</strong> dan sisi-sisi tegak berbentuk segitiga yang <strong>bertemu meruncing pada satu titik puncak</strong>.
+          </p>
+          <div style="margin-top:10px; padding:10px; background:#fef2f2; border-radius:8px; font-size:0.86rem; font-weight:700; color:#991b1b;">
+            Contoh: Limas Segitiga, Limas Segiempat (Piramida), Limas Segilima.
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(1)">← Kembali ke Sampul</button>
+        <button class="btn-gold" onclick="goToScreen(3)">Lanjut ke Mission Briefing →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: MISSION BRIEFING -->
+  <section class="screen" id="screen-3">
+    <div class="stark-card">
+      <span class="stark-badge">BAGIAN 02 • MISSION BRIEFING</span>
+      <h2 class="section-heading">Peta Misi Eksplorasi Geometri</h2>
+
+      <div class="objective-banner">
+        <div style="font-size:0.78rem; color:#fde68a; letter-spacing:0.08em; font-weight:800; margin-bottom:4px;">
+          🎯 TUJUAN PEMBELAJARAN UTAMA
+        </div>
+        <div style="font-size:1.18rem; font-weight:900; color:#ffffff;">
+          Menemukan rumus umum volume prisma dan limas melalui eksplorasi visual serta pembuktian eksperimen takaran ruang.
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="sub-panel">
+          <div style="font-weight:900; color:#b48214; font-size:0.85rem;">TAHAP 01 • DIMENSION PRISMA</div>
+          <h4 style="margin:6px 0; font-size:1.05rem;">Lapisan Luas Alas × Tinggi</h4>
+          <p style="font-size:0.88rem; color:#475569; line-height:1.5;">
+            Mengamati tumpukan lapisan bidang alas dari bawah hingga tutup untuk menemukan rumus umum volume prisma.
+          </p>
+        </div>
+
+        <div class="sub-panel" style="border-left-color:#991b1b;">
+          <div style="font-weight:900; color:#991b1b; font-size:0.85rem;">TAHAP 02 • EKSPERIMEN 3× TUANG</div>
+          <h4 style="margin:6px 0; font-size:1.05rem;">Rasio Volume Limas &amp; Prisma</h4>
+          <p style="font-size:0.88rem; color:#475569; line-height:1.5;">
+            Menuangkan takaran limas ke dalam prisma dengan luas alas dan tinggi yang sama untuk menemukan rumus umum volume limas.
+          </p>
+        </div>
+
+        <div class="sub-panel" style="border-left-color:#0284c7;">
+          <div style="font-weight:900; color:#0284c7; font-size:0.85rem;">TAHAP 03 • LAB, ARENA &amp; QUEST</div>
+          <h4 style="margin:6px 0; font-size:1.05rem;">Uji Simulasi &amp; Podium Juara</h4>
+          <p style="font-size:0.88rem; color:#475569; line-height:1.5;">
+            Menguji perhitungan pada Volume Lab, menaklukkan 3 ronde tantangan, dan bersaing meraih Podium Peringkat 1, 2, dan 3.
+          </p>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(2)">← Sebelumnya</button>
+        <button class="btn-gold" onclick="goToScreen(4)">Mulai Eksplorasi Prisma →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: DIMENSION 01 - PRISMA 3D -->
+  <section class="screen" id="screen-4">
+    <div class="stark-card">
+      <span class="stark-badge">DIMENSION 01 • KONSTRUKSI VOLUME PRISMA</span>
+      <h2 class="section-heading">Menemukan Rumus Umum Volume Prisma</h2>
+      <p class="section-lead">
+        Putar objek 3D dengan usapan jari/mouse, lalu geser pengatur <strong>Jumlah Lapisan Tinggi</strong> untuk melihat bagaimana luas alas menumpuk membentuk volume prisma.
+      </p>
+
+      <div class="grid-2">
+        <div>
+          <div class="viewport-3d" id="prism-viewport">
+            <div class="viewport-overlay-label">🛰️ 3D INTERACTIVE • USAP UNTUK MEMUTAR</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button class="btn-navy" onclick="setPrismBase('triangle')">Prisma Segitiga</button>
+            <button class="btn-navy" onclick="setPrismBase('rect')">Prisma Segiempat</button>
+            <button class="btn-navy" onclick="setPrismBase('hex')">Prisma Segienam</button>
+          </div>
+        </div>
+
+        <div class="sub-panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h3 style="margin-bottom:10px; color:#0f172a;">Analisis Tumpukan Ruang Prisma</h3>
+            <div class="slider-group">
+              <label>
+                <span>Ketinggian Tumpukan Lapisan (t):</span>
+                <span id="prism-layer-val" style="color:#b48214;">100% (Penuh)</span>
+              </label>
+              <input type="range" id="prism-layer-slider" min="15" max="100" value="100" oninput="updatePrismFill(this.value)">
+            </div>
+            <p style="font-size:0.9rem; color:#334155; line-height:1.55; margin-bottom:12px;">
+              Setiap irisan horizontal pada prisma memiliki <strong>Luas Alas ($L_{\text{alas}}$)</strong> yang tetap dari dasar hingga puncak setinggi <strong>($t$)</strong>.
+            </p>
+          </div>
+
+          <div class="formula-box-navy">
+            <div style="font-size:0.76rem; color:#fde68a; letter-spacing:0.08em; font-weight:800;">RUMUS UMUM VOLUME PRISMA</div>
+            <div style="font-size:1.35rem; font-weight:900; margin-top:4px; color:#ffffff;">
+              V<sub>Prisma</sub> = Luas Alas × Tinggi
+            </div>
+            <div style="font-size:0.84rem; color:#cbd5e1; margin-top:4px;">
+              (Berlaku untuk semua jenis prisma: segitiga, segiempat, segilima, segienam)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(3)">← Mission Briefing</button>
+        <button class="btn-gold" onclick="goToScreen(5)">Lanjut ke Eksperimen Limas →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: DIMENSION 02 - EKSPERIMEN 3X TUANG LIMAS -->
+  <section class="screen" id="screen-5">
+    <div class="stark-card">
+      <span class="stark-badge">DIMENSION 02 • EKSPERIMEN 3 KALI TUANG LIMAS</span>
+      <h2 class="section-heading">Pembuktian Hubungan Volume Limas &amp; Prisma</h2>
+      <p class="section-lead">
+        Perhatikan wadah <strong>Limas</strong> dan <strong>Prisma</strong> yang memiliki <strong>Luas Alas sama</strong> dan <strong>Tinggi sama</strong>. Tekan tombol <strong>Tuang Limas</strong> untuk menuangkan cairan dari limas ke dalam prisma.
+      </p>
+
+      <div class="grid-2">
+        <div>
+          <div class="viewport-3d" id="pour-viewport">
+            <div class="viewport-overlay-label">🧪 SIMULASI TAKARAN • LUAS ALAS &amp; TINGGI SAMA</div>
+            <div class="pour-stage-pill" id="pour-stage-text">Status: Siap menuang (Takaran Prisma: 0 / 3)</div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
+            <button class="btn-gold" id="btn-pour-action" onclick="triggerPourSequence()">
+              🧪 Tuang Limas (<span id="pour-count-label">1</span>/3)
+            </button>
+            <button class="btn-navy" id="btn-pour-reset" onclick="resetPourExperiment()">
+              🔄 Reset Takaran
+            </button>
+          </div>
+        </div>
+
+        <div class="sub-panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <h3 style="margin-bottom:8px; color:#0f172a;">Log Pengamatan Eksperimen</h3>
+            <div id="pour-log-box" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px; font-size:0.9rem; color:#334155; line-height:1.55;">
+              Klik <strong>🧪 Tuang Limas (1/3)</strong> untuk mulai mengisi wadah prisma menggunakan takaran limas.
+            </div>
+
+            <div id="pour-conclusion-box" style="display:none; margin-top:12px;">
+              <div style="font-size:0.82rem; font-weight:800; color:#991b1b; margin-bottom:6px;">
+                ✅ KESIMPULAN (Syarat: Luas Alas &amp; Tinggi Sama):
+              </div>
+              <div class="formula-compare-grid">
+                <div class="formula-box-gold">
+                  <div style="font-size:0.74rem; font-weight:800; color:#78350f;">PERBANDINGAN 1</div>
+                  <div style="font-size:1.08rem; font-weight:900; color:#0f172a; margin-top:3px;">
+                    V<sub>Prisma</sub> = 3 × V<sub>Limas</sub>
+                  </div>
+                </div>
+                <div class="formula-box-gold">
+                  <div style="font-size:0.74rem; font-weight:800; color:#78350f;">PERBANDINGAN 2</div>
+                  <div style="font-size:1.08rem; font-weight:900; color:#0f172a; margin-top:3px;">
+                    V<sub>Limas</sub> = ⅓ × V<sub>Prisma</sub>
+                  </div>
+                </div>
+              </div>
+              <div class="formula-box-navy" style="margin-top:8px;">
+                <div style="font-size:0.75rem; color:#fde68a; font-weight:800;">RUMUS UMUM VOLUME LIMAS</div>
+                <div style="font-size:1.28rem; font-weight:900; color:#ffffff; margin-top:3px;">
+                  V<sub>Limas</sub> = ⅓ × Luas Alas × Tinggi
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(4)">← Eksplorasi Prisma</button>
+        <button class="btn-gold" onclick="goToScreen(6)">Masuk ke Volume Lab →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 6: VOLUME LAB INTERAKTIF -->
+  <section class="screen" id="screen-6">
+    <div class="stark-card">
+      <span class="stark-badge">BAGIAN 04 • SIMULATOR VOLUME LAB</span>
+      <h2 class="section-heading">Kalkulator Perbandingan Prisma vs Limas</h2>
+      <p class="section-lead">
+        Ubah ukuran alas dan tinggi di bawah ini untuk melihat langsung selisih kapasitas antara Prisma dan Limas beralas segiempat yang identik ukurannya.
+      </p>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="slider-group">
+            <label><span>Panjang Alas (p):</span> <span id="lab-p-val">8 cm</span></label>
+            <input type="range" id="lab-p" min="2" max="20" value="8" oninput="updateVolumeLab()">
+          </div>
+          <div class="slider-group">
+            <label><span>Lebar Alas (l):</span> <span id="lab-l-val">6 cm</span></label>
+            <input type="range" id="lab-l" min="2" max="20" value="6" oninput="updateVolumeLab()">
+          </div>
+          <div class="slider-group">
+            <label><span>Tinggi Bangun (t):</span> <span id="lab-t-val">9 cm</span></label>
+            <input type="range" id="lab-t" min="3" max="24" value="9" oninput="updateVolumeLab()">
+          </div>
+          <div style="background:#f1f5f9; padding:12px; border-radius:10px; font-weight:800; color:#0f172a; margin-top:8px;">
+            Luas Alas (p × l) = <span id="lab-area-res" style="color:#b48214;">48 cm²</span>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="formula-box-navy">
+            <div style="font-size:0.8rem; color:#fde68a; font-weight:800;">VOLUME PRISMA (Luas Alas × t)</div>
+            <div id="lab-v-prism" style="font-size:1.75rem; font-weight:900; margin:4px 0;">432 cm³</div>
+            <div id="lab-prism-calc" style="font-size:0.84rem; color:#cbd5e1;">48 cm² × 9 cm = 432 cm³</div>
+          </div>
+
+          <div class="formula-box-gold">
+            <div style="font-size:0.8rem; color:#78350f; font-weight:800;">VOLUME LIMAS (⅓ × Luas Alas × t)</div>
+            <div id="lab-v-pyramid" style="font-size:1.75rem; font-weight:900; color:#991b1b; margin:4px 0;">144 cm³</div>
+            <div id="lab-pyramid-calc" style="font-size:0.84rem; color:#334155;">⅓ × 48 cm² × 9 cm = 144 cm³ (tepat ⅓ dari Prisma)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(5)">← Eksperimen Limas</button>
+        <button class="btn-gold" onclick="goToScreen(7)">Masuk ke Dimension Arena →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 7: DIMENSION ARENA (3 RONDE) -->
+  <section class="screen" id="screen-7">
+    <div class="stark-card">
+      <span class="stark-badge">BAGIAN 05 • DIMENSION ARENA (3 RONDE)</span>
+      <h2 class="section-heading">Tantangan Susun Konsep &amp; Hitung Cepat</h2>
+      <p class="section-lead">
+        Ketuk kartu jawaban emas di bawah, lalu ketuk kotak tujuan yang sesuai untuk menyelesaikan 3 ronde tantangan kelas.
+      </p>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div style="font-weight:900; font-size:1.05rem; color:#0f172a;" id="arena-round-title">Ronde 1 dari 3: Identifikasi Rumus Umum</div>
+        <div class="stark-badge" id="arena-score-badge">Skor Arena: 0</div>
+      </div>
+
+      <div class="sub-panel">
+        <div style="font-size:0.84rem; font-weight:700; color:#475569;">1. Pilih Kartu Jawaban:</div>
+        <div class="chip-bank" id="arena-chips"></div>
+
+        <div style="font-size:0.84rem; font-weight:700; color:#475569; margin-top:12px;">2. Ketuk Kotak Tujuan:</div>
+        <div class="grid-2" id="arena-slots" style="margin-top:8px;"></div>
+
+        <div id="arena-feedback" style="margin-top:14px; font-weight:800; font-size:0.95rem;"></div>
+
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-gold" onclick="checkArenaRound()">✅ Periksa Jawaban Ronde Ini</button>
+          <button class="btn-navy" id="btn-arena-next" style="display:none;" onclick="nextArenaRound()">Lanjut Ronde Berikutnya →</button>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(6)">← Volume Lab</button>
+        <button class="btn-gold" onclick="goToScreen(8)">Masuk ke Lobby Final Quest →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 8: LOBBY FINAL QUEST -->
+  <section class="screen" id="screen-8">
+    <div class="stark-card">
+      <span class="stark-badge">BAGIAN 06 • LOBBY FINAL QUEST</span>
+      <h2 class="section-heading">Registrasi Peserta Kompetisi Kelas</h2>
+      <p class="section-lead">
+        Masukkan nama siswa atau kelompok yang mengikuti tantangan langsung di layar, atau tambahkan beberapa peserta sekaligus untuk simulasi kompetisi kelas.
+      </p>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <h3 style="margin-bottom:10px;">Tambah Peserta Baru</h3>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input type="text" id="player-name-input" class="input-hud" placeholder="Ketik Nama Siswa / Kelompok..." onkeydown="if(event.key==='Enter') addPlayer()">
+            <button class="btn-gold" onclick="addPlayer()">+ Daftar</button>
+          </div>
+          <div style="font-size:0.82rem; color:#475569;">
+            Tips Guru: Anda bisa mendaftarkan perwakilan beberapa kelompok sekaligus untuk bertanding bergiliran di PID.
+          </div>
+        </div>
+
+        <div class="sub-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3>Daftar Peserta Terdaftar (<span id="player-count">0</span>)</h3>
+            <button class="btn-navy" style="padding:6px 10px; font-size:0.78rem;" onclick="seedDemoPlayers()">+ Isi Contoh 4 Siswa</button>
+          </div>
+          <div id="player-list-box" style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(7)">← Dimension Arena</button>
+        <button class="btn-gold" onclick="startFinalQuest()">🔥 MULAI PERTANYAAN FINAL QUEST →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 9: FINAL QUEST ARENA (GUIDED BY TEACHER) -->
+  <section class="screen" id="screen-9">
+    <div class="stark-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <span class="stark-badge" id="quest-q-badge">SOAL 1 DARI 5 • FINAL QUEST</span>
+        <span class="stark-badge" style="background:#991b1b; border-color:#fca5a5;">KENDALI GURU AKTIF</span>
+      </div>
+
+      <h2 class="section-heading" id="quest-question-text" style="margin-top:14px;">Memuat pertanyaan...</h2>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="sub-panel">
+          <div style="font-size:0.84rem; font-weight:800; color:#475569; margin-bottom:8px;">PILIHAN JAWABAN:</div>
+          <div id="quest-options-box"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div style="font-size:0.84rem; font-weight:800; color:#475569; margin-bottom:8px;">INPUT JAWABAN PESERTA (KETUK PESERTA LALU PILIH OPSI):</div>
+          <div id="quest-player-selector" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
+          <div id="quest-answer-status" style="font-size:0.86rem; color:#334155; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #cbd5e1;"></div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(8)">← Kembali ke Lobby</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-navy" id="btn-quest-next" onclick="nextQuestQuestion()">Soal Berikutnya →</button>
+          <button class="btn-gold" onclick="finishQuestToPodium()">🏆 Tutup &amp; Ranking 1–3 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 10: PODIUM JUARA & EKSPOR EXCEL -->
+  <section class="screen" id="screen-10">
+    <div class="stark-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <span class="stark-badge">🏆 HALL OF CHAMPIONS • PERINGKAT 1, 2 &amp; 3</span>
+        <span class="stark-badge">🎓 KRISTINAWATI, M.Pd • SMP NEGERI 2 SALATIGA</span>
+      </div>
+
+      <h2 class="section-heading" style="text-align:center; margin-top:14px;">Podium Juara Mathoria: Volume Dimension</h2>
+
+      <div class="countdown-banner" id="podium-status-banner">
+        Mempersiapkan pengumuman juara dari Peringkat 3 menuju Juara Utama...
+      </div>
+
+      <!-- PODIUM 2 - 1 - 3 VISUAL STAGE -->
+      <div class="podium-stage">
+        <!-- RANK 2 -->
+        <div class="podium-col locked" id="podium-card-2">
+          <div style="font-size:2rem;">🥈</div>
+          <div style="font-weight:900; margin-top:6px;">PERINGKAT 2</div>
+          <div style="font-size:0.82rem; margin-top:4px;">Menunggu pengumuman...</div>
+        </div>
+
+        <!-- RANK 1 -->
+        <div class="podium-col locked" id="podium-card-1">
+          <div style="font-size:2.4rem;">👑</div>
+          <div style="font-weight:900; margin-top:6px;">JUARA 1 (UTAMA)</div>
+          <div style="font-size:0.82rem; margin-top:4px;">Klimaks Pengumuman...</div>
+        </div>
+
+        <!-- RANK 3 -->
+        <div class="podium-col locked" id="podium-card-3">
+          <div style="font-size:2rem;">🥉</div>
+          <div style="font-weight:900; margin-top:6px;">PERINGKAT 3</div>
+          <div style="font-size:0.82rem; margin-top:4px;">Segera dibuka...</div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:18px;">
+        <button class="btn-navy" onclick="startDramaticPodium()">🔄 Ulangi Pengumuman Podium</button>
+        <button class="btn-gold" onclick="revealAllPodiumNow()">⚡ Buka Semua Sekaligus</button>
+      </div>
+
+      <!-- EXPORT & SPREADSHEET SECTION -->
+      <div class="sub-panel" style="margin-bottom:16px;">
+        <h3 style="margin-bottom:8px;">📊 Laporan &amp; Ekspor Hasil Evaluasi Kelas</h3>
+        <p style="font-size:0.88rem; color:#475569; margin-bottom:12px;">
+          Unduh rekap seluruh peserta dalam format <strong>Microsoft Excel (.xlsx)</strong> atau kirim langsung ke Google Spreadsheet melalui Webhook Apps Script Anda.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <button class="btn-gold" onclick="downloadExcelReport()">📥 Unduh Hasil Microsoft Excel (.xlsx)</button>
+          <input type="text" id="gsheet-webhook-url" class="input-hud" style="max-width:340px;" placeholder="URL Google Apps Script Web App (Opsional)">
+          <button class="btn-navy" onclick="sendToGoogleSheet()">☁️ Kirim ke Google Spreadsheet</button>
+        </div>
+        <div id="export-status-msg" style="margin-top:8px; font-size:0.85rem; font-weight:700; color:#15803d;"></div>
+      </div>
+
+      <!-- EDUCATOR SIGNATURE FOOTER -->
+      <div style="background:linear-gradient(135deg,#0f172a,#1e293b); color:#fef3c7; border:1.5px solid #d4af37; border-radius:12px; padding:14px 18px; text-align:center; font-weight:800; font-size:0.95rem;">
+        🎓 <strong>KRISTINAWATI, M.Pd</strong> • <strong>SMP NEGERI 2 SALATIGA</strong> — Mathoria: Volume Dimension (Final Release)
+      </div>
+
+      <div class="nav-footer">
+        <button class="btn-navy" onclick="goToScreen(9)">← Kembali ke Final Quest</button>
+        <button class="btn-gold" onclick="goToScreen(1)">🏠 Kembali ke Halaman Sampul</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- FLOATING DRAW / ANNOTATION TOOLBAR -->
+<div class="draw-toolbar">
+  <button class="hud-chip" id="btn-draw-toggle" onclick="toggleDrawMode()">✏️ Coret Layar</button>
+  <div class="color-dot" style="background:#38bdf8;" onclick="setDrawColor('#38bdf8')" title="Cyan"></div>
+  <div class="color-dot" style="background:#facc15;" onclick="setDrawColor('#facc15')" title="Kuning Emas"></div>
+  <div class="color-dot" style="background:#ef4444;" onclick="setDrawColor('#ef4444')" title="Merah"></div>
+  <button class="hud-chip" onclick="clearDrawCanvas()">🗑️ Hapus</button>
+</div>
+
+<script>
+  /* ================= GLOBAL STATE ================= */
+  let currentScreen = 1;
+  let voiceEnabled = true;
+  let audioCtx = null;
+  let podiumTimers = [];
+
+  const screenNames = [
+    "Sampul", "1. Orientasi", "2. Briefing", "3. Prisma 3D",
+    "4. Limas 3×", "5. Volume Lab", "6. Arena", "7. Lobby",
+    "8. Final Quest", "9. Podium"
+  ];
+
+  const screenNarrations = {
+    2: {
+      en: "Welcome to Mathoria: Volume Dimension. Initializing spatial geometry module.",
+      id: "Selamat datang di Mathoria: Volume Dimension. Mari kenali perbedaan utama antara Prisma yang memiliki alas dan tutup sejajar, dengan Limas yang meruncing ke satu titik puncak."
+    },
+    3: {
+      id: "Mission Briefing aktif. Tujuan pembelajaran utama kita hari ini adalah menemukan rumus umum volume prisma dan limas melalui eksplorasi visual serta pembuktian eksperimen takaran ruang."
+    },
+    4: {
+      id: "Dimension satu: Konstruksi Prisma. Perhatikan bahwa volume prisma terbentuk dari tumpukan luas alas dari bawah hingga setinggi t, sehingga volume prisma sama dengan luas alas dikali tinggi."
+    },
+    5: {
+      id: "Dimension dua: Eksperimen tiga kali tuang limas. Tekan tombol tuang limas untuk membuktikan berapa kali takaran limas diperlukan untuk memenuhi wadah prisma dengan luas alas dan tinggi yang sama."
+    },
+    6: {
+      id: "Selamat datang di Volume Lab. Silakan geser ukuran panjang, lebar, dan tinggi untuk membandingkan langsung volume prisma dengan volume limas."
+    },
+    7: {
+      id: "Memasuki Dimension Arena. Ketuk kartu jawaban emas lalu ketuk kotak tujuan yang tepat untuk menyelesaikan tiga ronde tantangan."
+    },
+    8: {
+      id: "Lobby Final Quest siap. Silakan daftarkan nama siswa atau kelompok peserta sebelum memulai pertanyaan kompetisi kelas."
+    },
+    9: {
+      id: "Final Quest dimulai. Bapak dan Ibu guru dapat memandu jalannya pertanyaan dan mencatat jawaban setiap peserta."
+    },
+    10: {
+      id: "Selamat kepada seluruh peserta! Bersiaplah menyaksikan pengumuman juara peringkat tiga, peringkat dua, hingga juara utama Mathoria: Volume Dimension."
+    }
+  };
+
+  /* ================= AUDIO & ROBOT VOICE ================= */
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playSynthHum(freq = 220, duration = 0.25, type = 'sawtooth') {
+    if (!voiceEnabled) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.45, audioCtx.currentTime + duration);
+      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  function playDrumTick(isFinal = false) {
+    if (!voiceEnabled) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = isFinal ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(isFinal ? 520 : 160, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(isFinal ? 880 : 65, audioCtx.currentTime + (isFinal ? 0.45 : 0.14));
+      gain.gain.setValueAtTime(isFinal ? 0.16 : 0.09, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (isFinal ? 0.45 : 0.14));
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + (isFinal ? 0.45 : 0.14));
+    } catch (e) {}
+  }
+
+  function speakRobot(text, lang = 'id-ID', onEnd = null) {
+    if (!voiceEnabled || !('speechSynthesis' in window)) {
+      if (onEnd) onEnd();
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      utter.pitch = 0.86;
+      utter.rate = 1.02;
+      if (onEnd) utter.onend = onEnd;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      if (onEnd) onEnd();
+    }
+  }
+
+  function narrateScreen(num) {
+    if (!voiceEnabled) return;
+    const item = screenNarrations[num];
+    if (!item) return;
+    playSynthHum(190, 0.28);
+    if (item.en) {
+      speakRobot(item.en, 'en-US', () => {
+        setTimeout(() => speakRobot(item.id, 'id-ID'), 220);
+      });
+    } else if (item.id) {
+      speakRobot(item.id, 'id-ID');
+    }
+  }
+
+  function toggleVoice() {
+    voiceEnabled = !voiceEnabled;
+    const btn = document.getElementById('btn-voice-toggle');
+    btn.textContent = voiceEnabled ? '🔊 Suara Robot: ON' : '🔇 Suara Robot: OFF';
+    btn.classList.toggle('active', voiceEnabled);
+    if (!voiceEnabled && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (voiceEnabled) {
+      narrateScreen(currentScreen);
+    }
+  }
+
+  function replayCurrentVoice() {
+    narrateScreen(currentScreen);
+  }
+
+  function togglePIDMode() {
+    document.body.classList.toggle('presentation-mode');
+    document.getElementById('btn-pid-toggle').classList.toggle('active');
+  }
+
+  function pulseReactor() {
+    playSynthHum(260, 0.35);
+    speakRobot("Mathoria tactical HUD calibrated and ready.", "en-US");
+  }
+
+  /* ================= NAVIGATION & STEPPER ================= */
+  function buildStepper() {
+    const strip = document.getElementById('step-strip');
+    strip.innerHTML = '';
+    for (let i = 1; i <= 10; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'step-pill' + (i === currentScreen ? ' active' : (i < currentScreen ? ' done' : ''));
+      btn.textContent = screenNames[i - 1];
+      btn.onclick = () => goToScreen(i);
+      strip.appendChild(btn);
+    }
+  }
+
+  function startExperience() {
+    ensureAudio();
+    goToScreen(2);
+  }
+
+  function goToScreen(num) {
+    clearPodiumTimers();
+    currentScreen = num;
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById('screen-' + num);
+    if (target) target.classList.add('active');
+
+    const topbar = document.getElementById('main-hud-bar');
+    const strip = document.getElementById('step-strip');
+    if (num === 1) {
+      topbar.style.display = 'none';
+      strip.style.display = 'none';
+    } else {
+      topbar.style.display = 'flex';
+      strip.style.display = 'flex';
+    }
+
+    buildStepper();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (num === 4) initPrismViewport();
+    if (num === 5) initPourViewport();
+    if (num === 6) updateVolumeLab();
+    if (num === 7) renderArenaRound();
+    if (num === 8) renderPlayerList();
+    if (num === 9) renderQuestQuestion();
+    if (num === 10) startDramaticPodium();
+
+    if (num >= 2) narrateScreen(num);
+  }
+
+  /* ================= SCREEN 4: 3D PRISM & SVG FALLBACK ================= */
+  let prismShape = 'triangle';
+  let prismFillPct = 100;
+  let prismRotY = 0.55;
+  let prismRotX = 0.35;
+
+  function initPrismViewport() {
+    const box = document.getElementById('prism-viewport');
+    if (!box.dataset.dragBound) {
+      box.dataset.dragBound = '1';
+      let dragging = false, lastX = 0, lastY = 0;
+      box.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('pointerup', () => dragging = false);
+      box.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        prismRotY += (e.clientX - lastX) * 0.012;
+        prismRotX = Math.max(-0.6, Math.min(0.8, prismRotX + (e.clientY - lastY) * 0.01));
+        lastX = e.clientX; lastY = e.clientY;
+        renderPrismVisual();
+      });
+    }
+    renderPrismVisual();
+  }
+
+  function setPrismBase(shape) {
+    prismShape = shape;
+    playSynthHum(280, 0.16);
+    renderPrismVisual();
+  }
+
+  function updatePrismFill(val) {
+    prismFillPct = Number(val);
+    document.getElementById('prism-layer-val').textContent = prismFillPct + '% ' + (prismFillPct === 100 ? '(Penuh)' : '(Lapisan)');
+    renderPrismVisual();
+  }
+
+  function renderPrismVisual() {
+    const box = document.getElementById('prism-viewport');
+    let canvas = box.querySelector('svg.prism-svg');
+    if (!canvas) {
+      canvas = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      canvas.setAttribute('viewBox', '0 0 400 280');
+      canvas.setAttribute('class', 'prism-svg');
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      box.appendChild(canvas);
+    }
+
+    const sides = prismShape === 'triangle' ? 3 : (prismShape === 'rect' ? 4 : 6);
+    const cx = 200, baseY = 225, fullH = 145;
+    const fillH = (fullH * prismFillPct) / 100;
+    const rx = 74, ry = 28;
+
+    function ringPoints(yCenter) {
+      const pts = [];
+      for (let i = 0; i < sides; i++) {
+        const ang = prismRotY + (i * Math.PI * 2) / sides;
+        const x = cx + Math.cos(ang) * rx;
+        const y = yCenter + Math.sin(ang) * ry * (0.65 + prismRotX * 0.5);
+        pts.push([x.toFixed(1), y.toFixed(1)]);
+      }
+      return pts;
+    }
+
+    const bot = ringPoints(baseY);
+    const top = ringPoints(baseY - fullH);
+    const mid = ringPoints(baseY - fillH);
+
+    const polyStr = arr => arr.map(p => p.join(',')).join(' ');
+    let edges = '';
+    for (let i = 0; i < sides; i++) {
+      edges += `<line x1="${bot[i][0]}" y1="${bot[i][1]}" x2="${top[i][0]}" y2="${top[i][1]}" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+      edges += `<line x1="${bot[i][0]}" y1="${bot[i][1]}" x2="${mid[i][0]}" y2="${mid[i][1]}" stroke="#fde047" stroke-width="2.2"/>`;
+    }
+
+    canvas.innerHTML = `
+      <polygon points="${polyStr(bot)}" fill="rgba(212,175,55,0.35)" stroke="#fde047" stroke-width="2.2"/>
+      ${edges}
+      <polygon points="${polyStr(mid)}" fill="rgba(212,175,55,0.48)" stroke="#fef08a" stroke-width="2.4"/>
+      <polygon points="${polyStr(top)}" fill="rgba(148,163,184,0.12)" stroke="#e2e8f0" stroke-width="2"/>
+      <text x="200" y="258" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="bold">
+        Alas ${prismShape === 'triangle' ? 'Segitiga' : (prismShape === 'rect' ? 'Segiempat' : 'Segienam')} • Tinggi Terisi: ${prismFillPct}%
+      </text>
+    `;
+  }
+
+  /* ================= SCREEN 5: 4-STAGE PYRAMID POURING ================= */
+  let pourCount = 0;
+  let isPouring = false;
+  let pourAnimState = {
+    pyrX: 95, pyrY: 165, pyrTilt: 0, pyrFill: 1, streamOpacity: 0, prismFill: 0
+  };
+
+  function initPourViewport() {
+    renderPourSVG();
+  }
+
+  function resetPourExperiment() {
+    if (isPouring) return;
+    pourCount = 0;
+    pourAnimState = { pyrX: 95, pyrY: 165, pyrTilt: 0, pyrFill: 1, streamOpacity: 0, prismFill: 0 };
+    document.getElementById('pour-count-label').textContent = '1';
+    document.getElementById('btn-pour-action').disabled = false;
+    document.getElementById('pour-stage-text').textContent = 'Status: Siap menuang (Takaran Prisma: 0 / 3)';
+    document.getElementById('pour-log-box').innerHTML = 'Klik <strong>🧪 Tuang Limas (1/3)</strong> untuk mulai mengisi wadah prisma menggunakan takaran limas.';
+    document.getElementById('pour-conclusion-box').style.display = 'none';
+    renderPourSVG();
+  }
+
+  function animateValue(duration, stepFn, doneFn) {
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      stepFn(ease);
+      renderPourSVG();
+      if (t < 1) requestAnimationFrame(tick);
+      else if (doneFn) doneFn();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function triggerPourSequence() {
+    if (isPouring || pourCount >= 3) return;
+    isPouring = true;
+    const btnPour = document.getElementById('btn-pour-action');
+    const btnReset = document.getElementById('btn-pour-reset');
+    btnPour.disabled = true;
+    btnReset.disabled = true;
+
+    const targetCount = pourCount + 1;
+    const startPrismFill = pourCount / 3;
+    const endPrismFill = targetCount / 3;
+
+    // Stage 1: Fill Pyramid
+    document.getElementById('pour-stage-text').textContent = `Tahap 1/4: Mengisi penuh wadah Limas ke-${targetCount}...`;
+    playSynthHum(240, 0.25);
+    animateValue(450, e => {
+      pourAnimState.pyrFill = e;
+    }, () => {
+      // Stage 2: Lift & Glide above Prism
+      document.getElementById('pour-stage-text').textContent = `Tahap 2/4: Mengangkat Limas ke atas mulut Prisma...`;
+      animateValue(550, e => {
+        pourAnimState.pyrX = 95 + (210 - 95) * e;
+        pourAnimState.pyrY = 165 - (165 - 64) * e;
+      }, () => {
+        // Stage 3: Tilt & Pour stream into Prism
+        document.getElementById('pour-stage-text').textContent = `Tahap 3/4: Menuangkan cairan ke Prisma (${targetCount}/3 bagian)...`;
+        playSynthHum(340, 0.5, 'triangle');
+        animateValue(850, e => {
+          pourAnimState.pyrTilt = 118 * Math.sin(Math.min(1, e * 1.15) * (Math.PI / 2));
+          pourAnimState.streamOpacity = e < 0.9 ? 1 : (1 - e) * 10;
+          pourAnimState.pyrFill = Math.max(0, 1 - e);
+          pourAnimState.prismFill = startPrismFill + (endPrismFill - startPrismFill) * e;
+        }, () => {
+          // Stage 4: Return to Stand
+          pourAnimState.streamOpacity = 0;
+          document.getElementById('pour-stage-text').textContent = `Tahap 4/4: Mengembalikan Limas • Prisma terisi ${targetCount}/3!`;
+          animateValue(500, e => {
+            pourAnimState.pyrTilt = 118 * (1 - e);
+            pourAnimState.pyrX = 210 - (210 - 95) * e;
+            pourAnimState.pyrY = 64 + (165 - 64) * e;
+          }, () => {
+            pourCount = targetCount;
+            isPouring = false;
+            btnReset.disabled = false;
+
+            const logBox = document.getElementById('pour-log-box');
+            if (pourCount < 3) {
+              btnPour.disabled = false;
+              document.getElementById('pour-count-label').textContent = String(pourCount + 1);
+              logBox.innerHTML = `✅ <strong>Tuangan ke-${pourCount} selesai!</strong> Wadah prisma baru terisi <strong>${pourCount}/3 bagian</strong>. Lanjutkan menuang hingga penuh.`;
+            } else {
+              document.getElementById('pour-stage-text').textContent = '🎉 SELESAI: 3 Takaran Limas = 1 Prisma Penuh (3/3)!';
+              logBox.innerHTML = `🎯 <strong>Terbukti!</strong> Dibutuhkan tepat <strong>3 kali takaran penuh Limas</strong> untuk memenuhi <strong>1 wadah Prisma</strong> yang luas alas dan tingginya sama.`;
+              document.getElementById('pour-conclusion-box').style.display = 'block';
+              speakRobot("Terbukti! Tiga kali tuang limas memenuhi satu prisma dengan luas alas dan tinggi yang sama. Maka volume prisma sama dengan tiga kali volume limas, dan volume limas sama dengan satu per tiga kali luas alas dikali tinggi.", "id-ID");
+            }
+          });
+        });
+      });
+    });
+  }
+
+  function renderPourSVG() {
+    const box = document.getElementById('pour-viewport');
+    let svg = box.querySelector('svg.pour-svg');
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 400 280');
+      svg.setAttribute('class', 'pour-svg');
+      svg.style.width = '100%';
+      svg.style.height = '100%';
+      box.appendChild(svg);
+    }
+
+    const { pyrX, pyrY, pyrTilt, pyrFill, streamOpacity, prismFill } = pourAnimState;
+    const prismX = 250, prismY = 115, prismW = 86, prismH = 120;
+    const liquidH = prismH * prismFill;
+    const liquidTopY = prismY + prismH - liquidH;
+
+    // Pyramid local coordinates around center (0,0), base width 76, height 96
+    const pHalfW = 38, pTopY = -48, pBotY = 48;
+    const fillTopY = pBotY - (pBotY - pTopY) * pyrFill;
+    const ratio = pyrFill;
+    const fillHalfW = pHalfW * ratio;
+
+    svg.innerHTML = `
+      <!-- Stand Table -->
+      <line x1="35" y1="236" x2="365" y2="236" stroke="#64748b" stroke-width="3"/>
+
+      <!-- PRISM VESSEL (Right) -->
+      <rect x="${prismX}" y="${prismY}" width="${prismW}" height="${prismH}" fill="rgba(255,255,255,0.06)" stroke="#e2e8f0" stroke-width="2.2"/>
+      <!-- Liquid inside Prism -->
+      <rect x="${prismX + 1.5}" y="${liquidTopY}" width="${prismW - 3}" height="${liquidH}" fill="rgba(212,175,55,0.72)"/>
+      <!-- 1/3 and 2/3 Calibration Lines -->
+      <line x1="${prismX}" y1="${prismY + prismH * (2/3)}" x2="${prismX + prismW}" y2="${prismY + prismH * (2/3)}" stroke="#fde047" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="${prismX + prismW + 6}" y="${prismY + prismH * (2/3) + 4}" fill="#fde68a" font-size="11" font-weight="bold">1/3</text>
+      <line x1="${prismX}" y1="${prismY + prismH * (1/3)}" x2="${prismX + prismW}" y2="${prismY + prismH * (1/3)}" stroke="#fde047" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="${prismX + prismW + 6}" y="${prismY + prismH * (1/3) + 4}" fill="#fde68a" font-size="11" font-weight="bold">2/3</text>
+      <text x="${prismX + prismW / 2}" y="254" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="bold">PRISMA (t)</text>
+
+      <!-- POURING STREAM -->
+      <line x1="${pyrX + 34}" y1="${pyrY + 26}" x2="${prismX + prismW / 2}" y2="${liquidTopY}" stroke="#fde047" stroke-width="5" stroke-linecap="round" opacity="${streamOpacity}"/>
+
+      <!-- PYRAMID VESSEL (Animated) -->
+      <g transform="translate(${pyrX}, ${pyrY}) rotate(${pyrTilt})">
+        <!-- Liquid inside Pyramid -->
+        <polygon points="${-fillHalfW},${fillTopY} ${fillHalfW},${fillTopY} ${pHalfW},${pBotY} ${-pHalfW},${pBotY}" fill="rgba(245,158,11,0.82)"/>
+        <!-- Pyramid Outline -->
+        <polygon points="0,${pTopY} ${pHalfW},${pBotY} ${-pHalfW},${pBotY}" fill="none" stroke="#fca5a5" stroke-width="2.4"/>
+        <line x1="0" y1="${pTopY}" x2="0" y2="${pBotY}" stroke="#fca5a5" stroke-width="1.2" stroke-dasharray="3 3"/>
+      </g>
+      <text x="95" y="254" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="bold">LIMAS (t)</text>
+    `;
+  }
+
+  /* ================= SCREEN 6: VOLUME LAB ================= */
+  function updateVolumeLab() {
+    const p = Number(document.getElementById('lab-p').value);
+    const l = Number(document.getElementById('lab-l').value);
+    const t = Number(document.getElementById('lab-t').value);
+    const area = p * l;
+    const vPrism = area * t;
+    const vPyr = Math.round((vPrism / 3) * 100) / 100;
+
+    document.getElementById('lab-p-val').textContent = p + ' cm';
+    document.getElementById('lab-l-val').textContent = l + ' cm';
+    document.getElementById('lab-t-val').textContent = t + ' cm';
+    document.getElementById('lab-area-res').textContent = area + ' cm²';
+    document.getElementById('lab-v-prism').textContent = vPrism + ' cm³';
+    document.getElementById('lab-prism-calc').textContent = `${area} cm² × ${t} cm = ${vPrism} cm³`;
+    document.getElementById('lab-v-pyramid').textContent = vPyr + ' cm³';
+    document.getElementById('lab-pyramid-calc').textContent = `⅓ × ${area} cm² × ${t} cm = ${vPyr} cm³ (tepat ⅓ dari Prisma)`;
+  }
+
+  /* ================= SCREEN 7: DIMENSION ARENA ================= */
+  const arenaRounds = [
+    {
+      title: "Ronde 1 dari 3: Identifikasi Rumus Umum",
+      chips: ["Luas Alas × Tinggi", "⅓ × Luas Alas × Tinggi", "3 × Volume Limas", "⅓ × Volume Prisma"],
+      slots: [
+        { label: "Rumus Umum Volume Prisma", answer: "Luas Alas × Tinggi" },
+        { label: "Rumus Umum Volume Limas", answer: "⅓ × Luas Alas × Tinggi" },
+        { label: "Volume Prisma jika diketahui Volume Limas (alas & tinggi sama)", answer: "3 × Volume Limas" },
+        { label: "Volume Limas jika diketahui Volume Prisma (alas & tinggi sama)", answer: "⅓ × Volume Prisma" }
+      ]
+    },
+    {
+      title: "Ronde 2 dari 3: Hitung Volume Prisma",
+      chips: ["120 cm³", "300 cm³", "240 cm³", "180 cm³"],
+      slots: [
+        { label: "Prisma Luas Alas 24 cm² dan Tinggi 5 cm", answer: "120 cm³" },
+        { label: "Prisma Segiempat 6 cm × 5 cm × 10 cm", answer: "300 cm³" },
+        { label: "Prisma Luas Alas 40 cm² dan Tinggi 6 cm", answer: "240 cm³" },
+        { label: "Prisma Segitiga Luas Alas 18 cm² dan Tinggi 10 cm", answer: "180 cm³" }
+      ]
+    },
+    {
+      title: "Ronde 3 dari 3: Hitung Volume Limas (⅓ × Luas Alas × t)",
+      chips: ["40 cm³", "100 cm³", "80 cm³", "60 cm³"],
+      slots: [
+        { label: "Limas Luas Alas 24 cm² dan Tinggi 5 cm", answer: "40 cm³" },
+        { label: "Limas Segiempat 6 cm × 5 cm × 10 cm", answer: "100 cm³" },
+        { label: "Limas Luas Alas 40 cm² dan Tinggi 6 cm", answer: "80 cm³" },
+        { label: "Limas Segitiga Luas Alas 18 cm² dan Tinggi 10 cm", answer: "60 cm³" }
+      ]
+    }
+  ];
+
+  let arenaIdx = 0;
+  let arenaScore = 0;
+  let selectedChipText = null;
+  let slotValues = {};
+
+  function renderArenaRound() {
+    const r = arenaRounds[arenaIdx];
+    selectedChipText = null;
+    slotValues = {};
+    document.getElementById('arena-round-title').textContent = r.title;
+    document.getElementById('arena-score-badge').textContent = 'Skor Arena: ' + arenaScore;
+    document.getElementById('arena-feedback').textContent = '';
+    document.getElementById('btn-arena-next').style.display = 'none';
+
+    const chipBox = document.getElementById('arena-chips');
+    chipBox.innerHTML = '';
+    r.chips.forEach(txt => {
+      const btn = document.createElement('button');
+      btn.className = 'arena-chip';
+      btn.textContent = txt;
+      btn.onclick = () => {
+        selectedChipText = txt;
+        document.querySelectorAll('.arena-chip').forEach(c => c.classList.remove('selected'));
+        btn.classList.add('selected');
+        playSynthHum(320, 0.12);
+      };
+      chipBox.appendChild(btn);
+    });
+
+    const slotBox = document.getElementById('arena-slots');
+    slotBox.innerHTML = '';
+    r.slots.forEach((s, idx) => {
+      const div = document.createElement('div');
+      div.className = 'drop-slot';
+      div.id = 'arena-slot-' + idx;
+      div.innerHTML = `<div style="font-size:0.84rem; font-weight:700; color:#334155;">${s.label}</div><div class="slot-val" style="margin-top:4px; font-weight:900; color:#b48214;">[Ketuk untuk menaruh kartu]</div>`;
+      div.onclick = () => {
+        if (!selectedChipText) return;
+        slotValues[idx] = selectedChipText;
+        div.classList.add('filled');
+        div.querySelector('.slot-val').textContent = '✅ ' + selectedChipText;
+        div.querySelector('.slot-val').style.color = '#14532d';
+        playSynthHum(420, 0.12);
+      };
+      slotBox.appendChild(div);
+    });
+  }
+
+  function checkArenaRound() {
+    const r = arenaRounds[arenaIdx];
+    let correct = 0;
+    r.slots.forEach((s, idx) => {
+      const slotEl = document.getElementById('arena-slot-' + idx);
+      if (slotValues[idx] === s.answer) {
+        correct++;
+        slotEl.style.borderColor = '#15803d';
+        slotEl.style.background = '#dcfce7';
+      } else {
+        slotEl.style.borderColor = '#b91c1c';
+        slotEl.style.background = '#fee2e2';
+      }
+    });
+
+    const fb = document.getElementById('arena-feedback');
+    if (correct === r.slots.length) {
+      arenaScore += 100;
+      document.getElementById('arena-score-badge').textContent = 'Skor Arena: ' + arenaScore;
+      fb.style.color = '#15803d';
+      fb.textContent = '🎉 Luar biasa! Semua pasangan benar (+100 Poin).';
+      playDrumTick(true);
+      if (arenaIdx < arenaRounds.length - 1) {
+        document.getElementById('btn-arena-next').style.display = 'inline-flex';
+      } else {
+        fb.textContent += ' Semua 3 ronde selesai! Lanjut ke Lobby Final Quest.';
+      }
+    } else {
+      fb.style.color = '#b91c1c';
+      fb.textContent = `Baru ${correct} dari ${r.slots.length} yang tepat. Perbaiki kotak berwarna merah lalu periksa kembali!`;
+    }
+  }
+
+  function nextArenaRound() {
+    if (arenaIdx < arenaRounds.length - 1) {
+      arenaIdx++;
+      renderArenaRound();
+    }
+  }
+
+  /* ================= SCREEN 8 & 9: LOBBY & FINAL QUEST ================= */
+  let players = [
+    { name: "Kelompok Alpha", score: 0, answers: {} },
+    { name: "Kelompok Beta", score: 0, answers: {} },
+    { name: "Kelompok Gamma", score: 0, answers: {} }
+  ];
+  let activePlayerIdx = 0;
+  let currentQuestIdx = 0;
+
+  const questQuestions = [
+    {
+      q: "1. Sebuah prisma dan limas memiliki luas alas dan tinggi yang sama. Jika volume prisma adalah 270 cm³, berapakah volume limas tersebut?",
+      options: ["90 cm³", "135 cm³", "540 cm³", "810 cm³"],
+      correct: 0
+    },
+    {
+      q: "2. Manakah rumus umum yang tepat untuk menghitung volume bangun ruang Limas?",
+      options: ["V = Luas Alas × Tinggi", "V = ½ × Luas Alas × Tinggi", "V = ⅓ × Luas Alas × Tinggi", "V = 3 × Luas Alas × Tinggi"],
+      correct: 2
+    },
+    {
+      q: "3. Sebuah prisma segitiga memiliki luas alas 28 cm² dan tinggi 10 cm. Berapakah volume prisma tersebut?",
+      options: ["93,3 cm³", "140 cm³", "280 cm³", "560 cm³"],
+      correct: 2
+    },
+    {
+      q: "4. Sebuah limas segiempat memiliki panjang alas 9 cm, lebar 6 cm, dan tinggi limas 10 cm. Berapakah volumenya?",
+      options: ["540 cm³", "270 cm³", "180 cm³", "90 cm³"],
+      correct: 2
+    },
+    {
+      q: "5. Jika sebuah wadah limas diisi penuh air lalu dituangkan ke dalam wadah prisma yang memiliki luas alas dan tinggi sama, berapa kali penuangan hingga prisma penuh?",
+      options: ["2 kali tuang", "3 kali tuang", "4 kali tuang", "6 kali tuang"],
+      correct: 1
+    }
+  ];
+
+  function renderPlayerList() {
+    document.getElementById('player-count').textContent = players.length;
+    const box = document.getElementById('player-list-box');
+    box.innerHTML = '';
+    players.forEach((p, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#f1f5f9; border-radius:8px; font-weight:700;';
+      row.innerHTML = `<span>${idx + 1}. ${p.name}</span><button onclick="removePlayer(${idx})" style="background:none; border:none; color:#b91c1c; font-weight:900; cursor:pointer;">✕</button>`;
+      box.appendChild(row);
+    });
+  }
+
+  function addPlayer() {
+    const inp = document.getElementById('player-name-input');
+    const val = inp.value.trim();
+    if (!val) return;
+    players.push({ name: val, score: 0, answers: {} });
+    inp.value = '';
+    renderPlayerList();
+    playSynthHum(350, 0.14);
+  }
+
+  function removePlayer(idx) {
+    players.splice(idx, 1);
+    renderPlayerList();
+  }
+
+  function seedDemoPlayers() {
+    players = [
+      { name: "Kelompok Stark (1)", score: 0, answers: {} },
+      { name: "Kelompok Jarvis (2)", score: 0, answers: {} },
+      { name: "Kelompok Titanium (3)", score: 0, answers: {} },
+      { name: "Kelompok Gold (4)", score: 0, answers: {} }
+    ];
+    renderPlayerList();
+  }
+
+  function startFinalQuest() {
+    if (players.length === 0) seedDemoPlayers();
+    players.forEach(p => { p.score = 0; p.answers = {}; });
+    currentQuestIdx = 0;
+    activePlayerIdx = 0;
+    goToScreen(9);
+  }
+
+  function renderQuestQuestion() {
+    const item = questQuestions[currentQuestIdx];
+    document.getElementById('quest-q-badge').textContent = `SOAL ${currentQuestIdx + 1} DARI ${questQuestions.length} • FINAL QUEST`;
+    document.getElementById('quest-question-text').textContent = item.q;
+    document.getElementById('btn-quest-next').style.display = currentQuestIdx < questQuestions.length - 1 ? 'inline-flex' : 'none';
+
+    const optBox = document.getElementById('quest-options-box');
+    optBox.innerHTML = '';
+    const labels = ['A', 'B', 'C', 'D'];
+    item.options.forEach((optText, oIdx) => {
+      const btn = document.createElement('button');
+      const currentAns = players[activePlayerIdx]?.answers[currentQuestIdx];
+      btn.className = 'option-btn' + (currentAns === oIdx ? ' selected' : '');
+      btn.textContent = `${labels[oIdx]}. ${optText}`;
+      btn.onclick = () => selectQuestOption(oIdx);
+      optBox.appendChild(btn);
+    });
+
+    const pSel = document.getElementById('quest-player-selector');
+    pSel.innerHTML = '';
+    players.forEach((p, idx) => {
+      const chip = document.createElement('button');
+      chip.className = 'arena-chip' + (idx === activePlayerIdx ? ' selected' : '');
+      chip.style.padding = '7px 12px';
+      chip.style.fontSize = '0.84rem';
+      const hasAns = p.answers[currentQuestIdx] !== undefined;
+      chip.textContent = `${p.name} ${hasAns ? '✓' : ''}`;
+      chip.onclick = () => {
+        activePlayerIdx = idx;
+        renderQuestQuestion();
+      };
+      pSel.appendChild(chip);
+    });
+
+    const statusLines = players.map(p => {
+      const a = p.answers[currentQuestIdx];
+      return `• <strong>${p.name}</strong>: ${a !== undefined ? 'Memilih Opsi ' + labels[a] : '<em>Belum menjawab</em>'}`;
+    }).join('<br>');
+    document.getElementById('quest-answer-status').innerHTML = statusLines;
+  }
+
+  function selectQuestOption(oIdx) {
+    if (!players[activePlayerIdx]) return;
+    players[activePlayerIdx].answers[currentQuestIdx] = oIdx;
+    playSynthHum(390, 0.14);
+    if (activePlayerIdx < players.length - 1) {
+      activePlayerIdx++;
+    }
+    renderQuestQuestion();
+  }
+
+  function nextQuestQuestion() {
+    if (currentQuestIdx < questQuestions.length - 1) {
+      currentQuestIdx++;
+      activePlayerIdx = 0;
+      renderQuestQuestion();
+    }
+  }
+
+  function computeFinalScores() {
+    players.forEach(p => {
+      let correctCount = 0;
+      questQuestions.forEach((qItem, qIdx) => {
+        if (p.answers[qIdx] === qItem.correct) correctCount++;
+      });
+      p.correctCount = correctCount;
+      p.score = correctCount * 20;
+    });
+    return [...players].sort((a, b) => b.score - a.score);
+  }
+
+  function finishQuestToPodium() {
+    computeFinalScores();
+    goToScreen(10);
+  }
+
+  /* ================= SCREEN 10: DRAMATIC PODIUM (3 -> 2 -> 1) ================= */
+  function clearPodiumTimers() {
+    podiumTimers.forEach(id => clearInterval(id));
+    podiumTimers.forEach(id => clearTimeout(id));
+    podiumTimers = [];
+  }
+
+  function resetPodiumCards() {
+    document.getElementById('podium-card-3').className = 'podium-col locked';
+    document.getElementById('podium-card-3').innerHTML = '<div style="font-size:2rem;">🥉</div><div style="font-weight:900; margin-top:6px;">PERINGKAT 3</div><div style="font-size:0.82rem; margin-top:4px;">Segera dibuka...</div>';
+
+    document.getElementById('podium-card-2').className = 'podium-col locked';
+    document.getElementById('podium-card-2').innerHTML = '<div style="font-size:2rem;">🥈</div><div style="font-weight:900; margin-top:6px;">PERINGKAT 2</div><div style="font-size:0.82rem; margin-top:4px;">Menunggu pengumuman...</div>';
+
+    document.getElementById('podium-card-1').className = 'podium-col locked';
+    document.getElementById('podium-card-1').innerHTML = '<div style="font-size:2.4rem;">👑</div><div style="font-weight:900; margin-top:6px;">JUARA 1 (UTAMA)</div><div style="font-size:0.82rem; margin-top:4px;">Klimaks Pengumuman...</div>';
+  }
+
+  function unlockRankCard(rank, rankedList) {
+    const winner = rankedList[rank - 1] || { name: 'Peserta ' + rank, score: 0, correctCount: 0 };
+    const card = document.getElementById('podium-card-' + rank);
+    const medal = rank === 1 ? '👑' : (rank === 2 ? '🥈' : '🥉');
+    const title = rank === 1 ? 'JUARA 1 (UTAMA)' : `PERINGKAT ${rank}`;
+    card.className = `podium-col podium-rank-${rank}`;
+    card.innerHTML = `
+      <div style="font-size:${rank === 1 ? '2.8rem' : '2.2rem'};">${medal}</div>
+      <div style="font-size:0.8rem; font-weight:900; letter-spacing:0.06em; margin-top:4px;">${title}</div>
+      <div style="font-size:${rank === 1 ? '1.35rem' : '1.15rem'}; font-weight:900; margin:8px 0 4px;">${winner.name}</div>
+      <div style="font-size:0.95rem; font-weight:800;">Skor: ${winner.score} Poin</div>
+      <div style="font-size:0.78rem; opacity:0.88;">(${winner.correctCount || 0} / ${questQuestions.length} Benar)</div>
+    `;
+    playDrumTick(true);
+    speakRobot(`${rank === 1 ? 'Juara Utama Peringkat Satu' : 'Peringkat ' + rank}, diraih oleh ${winner.name}, dengan skor ${winner.score} poin!`, 'id-ID');
+  }
+
+  function startDramaticPodium() {
+    clearPodiumTimers();
+    const ranked = computeFinalScores();
+    resetPodiumCards();
+    const banner = document.getElementById('podium-status-banner');
+
+    // Stage 1: 3.0s countdown to Rank 3
+    let c3 = 3.0;
+    banner.textContent = `⏳ Membuka Peringkat 3 dalam ${c3.toFixed(1)} detik...`;
+    const t1 = setInterval(() => {
+      c3 = Math.max(0, c3 - 0.5);
+      banner.textContent = `⏳ Membuka Peringkat 3 dalam ${c3.toFixed(1)} detik...`;
+      if (c3 <= 0) {
+        clearInterval(t1);
+        unlockRankCard(3, ranked);
+
+        // Stage 2: 6.5s countdown to Rank 2
+        let c2 = 6.5;
+        banner.textContent = `👏 Selamat kepada Peringkat 3! Menuju Peringkat 2 dalam ${c2.toFixed(1)} detik...`;
+        const t2 = setInterval(() => {
+          c2 = Math.max(0, c2 - 0.5);
+          banner.textContent = `👏 Selamat kepada Peringkat 3! Menuju Peringkat 2 dalam ${c2.toFixed(1)} detik...`;
+          if (c2 <= 0) {
+            clearInterval(t2);
+            unlockRankCard(2, ranked);
+
+            // Stage 3: 8.0s climax drumroll to Rank 1
+            let c1 = 8.0;
+            banner.textContent = `🥁 KLIMAKS JUARA UTAMA! Peringkat 1 dibuka dalam ${c1.toFixed(1)} detik...`;
+            const t3 = setInterval(() => {
+              c1 = Math.max(0, c1 - 0.5);
+              playDrumTick(false);
+              banner.textContent = `🥁 KLIMAKS JUARA UTAMA! Peringkat 1 dibuka dalam ${c1.toFixed(1)} detik...`;
+              if (c1 <= 0) {
+                clearInterval(t3);
+                unlockRankCard(1, ranked);
+                banner.textContent = '🎉 SELAMAT KEPADA PARA JUARA MATHORIA: VOLUME DIMENSION!';
+              }
+            }, 500);
+            podiumTimers.push(t3);
+          }
+        }, 500);
+        podiumTimers.push(t2);
+      }
+    }, 500);
+    podiumTimers.push(t1);
+  }
+
+  function revealAllPodiumNow() {
+    clearPodiumTimers();
+    const ranked = computeFinalScores();
+    unlockRankCard(3, ranked);
+    unlockRankCard(2, ranked);
+    unlockRankCard(1, ranked);
+    document.getElementById('podium-status-banner').textContent = '🏆 SELURUH PERINGKAT JUARA 1, 2, DAN 3 TELAH DITAMPILKAN!';
+  }
+
+  /* ================= EXCEL (.XLSX / .XLS) & GOOGLE SPREADSHEET ================= */
+  function downloadExcelReport() {
+    const ranked = computeFinalScores();
+    const statusEl = document.getElementById('export-status-msg');
+    const dateStr = new Date().toLocaleDateString('id-ID');
+
+    if (typeof XLSX !== 'undefined') {
+      const rows = [
+        ["LAPORAN HASIL EVALUASI — MATHORIA: VOLUME DIMENSION"],
+        ["Pendidik: Kristinawati, M.Pd | Sekolah: SMP Negeri 2 Salatiga | Tanggal: " + dateStr],
+        [],
+        ["Peringkat", "Nama Peserta / Kelompok", "Jawaban Benar", "Total Soal", "Skor Akhir"]
+      ];
+      ranked.forEach((p, i) => {
+        rows.push([i + 1, p.name, p.correctCount || 0, questQuestions.length, p.score]);
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } }
+      ];
+      ws['!cols'] = [{ wch: 12 }, { wch: 30 }, { wch: 16 }, { wch: 14 }, { wch: 14 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Hasil_Mathoria");
+      XLSX.writeFile(wb, "Hasil_Mathoria_Volume_Dimension_SMPN2_Salatiga.xlsx");
+      statusEl.textContent = "✅ Berkas Microsoft Excel (.xlsx) berhasil diunduh!";
+    } else {
+      // Offline Excel SpreadsheetML (.xls) fallback
+      let tableRows = ranked.map((p, i) =>
+        `<tr><td>${i + 1}</td><td>${p.name}</td><td>${p.correctCount || 0}</td><td>${questQuestions.length}</td><td>${p.score}</td></tr>`
+      ).join('');
+      const htmlExcel = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+        <head><meta charset="UTF-8"></head>
+        <body>
+          <table border="1">
+            <tr><th colspan="5" style="background:#0f172a;color:#fde68a;">LAPORAN HASIL EVALUASI — MATHORIA: VOLUME DIMENSION</th></tr>
+            <tr><th colspan="5">Kristinawati, M.Pd • SMP Negeri 2 Salatiga • ${dateStr}</th></tr>
+            <tr style="background:#d4af37;font-weight:bold;"><th>Peringkat</th><th>Nama Peserta</th><th>Benar</th><th>Total Soal</th><th>Skor</th></tr>
+            ${tableRows}
+          </table>
+        </body></html>`;
+      const blob = new Blob([htmlExcel], { type: 'application/vnd.ms-excel' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "Hasil_Mathoria_Volume_Dimension_SMPN2_Salatiga.xls";
+      a.click();
+      URL.revokeObjectURL(url);
+      statusEl.textContent = "✅ Berkas Microsoft Excel (.xls offline) berhasil diunduh!";
+    }
+  }
+
+  function sendToGoogleSheet() {
+    const url = document.getElementById('gsheet-webhook-url').value.trim();
+    const statusEl = document.getElementById('export-status-msg');
+    if (!url) {
+      statusEl.style.color = '#b45309';
+      statusEl.textContent = '⚠️ Masukkan URL Google Apps Script Web App terlebih dahulu, atau gunakan tombol Unduh Microsoft Excel (.xlsx).';
+      return;
+    }
+    const ranked = computeFinalScores();
+    fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        teacher: "Kristinawati, M.Pd",
+        school: "SMP Negeri 2 Salatiga",
+        results: ranked
+      })
+    }).then(() => {
+      statusEl.style.color = '#15803d';
+      statusEl.textContent = '✅ Data peringkat berhasil dikirim ke Google Spreadsheet!';
+    }).catch(() => {
+      statusEl.style.color = '#b91c1c';
+      statusEl.textContent = '❌ Gagal mengirim ke Google Spreadsheet. Periksa koneksi internet Anda.';
+    });
+  }
+
+  /* ================= PID LIVE ANNOTATION CANVAS ================= */
+  let drawEnabled = false;
+  let isDrawing = false;
+  let drawColor = '#facc15';
+  const drawCanvas = document.getElementById('draw-canvas');
+  const drawCtx = drawCanvas.getContext('2d');
+
+  function resizeDrawCanvas() {
+    drawCanvas.width = window.innerWidth;
+    drawCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeDrawCanvas);
+  resizeDrawCanvas();
+
+  function toggleDrawMode() {
+    drawEnabled = !drawEnabled;
+    drawCanvas.classList.toggle('drawing-active', drawEnabled);
+    const btn = document.getElementById('btn-draw-toggle');
+    btn.classList.toggle('active', drawEnabled);
+    btn.textContent = drawEnabled ? '✏️ Coret: AKTIF' : '✏️ Coret Layar';
+  }
+
+  function setDrawColor(c) {
+    drawColor = c;
+    if (!drawEnabled) toggleDrawMode();
+  }
+
+  function clearDrawCanvas() {
+    drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+  }
+
+  drawCanvas.addEventListener('pointerdown', e => {
+    if (!drawEnabled) return;
+    isDrawing = true;
+    drawCtx.beginPath();
+    drawCtx.moveTo(e.clientX, e.clientY);
+  });
+
+  drawCanvas.addEventListener('pointermove', e => {
+    if (!drawEnabled || !isDrawing) return;
+    drawCtx.strokeStyle = drawColor;
+    drawCtx.lineWidth = 4;
+    drawCtx.lineCap = 'round';
+    drawCtx.lineTo(e.clientX, e.clientY);
+    drawCtx.stroke();
+  });
+
+  window.addEventListener('pointerup', () => { isDrawing = false; });
+
+  /* ================= INIT ================= */
+  buildStepper();
+  updateVolumeLab();
+</script>
+</body>
+</html>
